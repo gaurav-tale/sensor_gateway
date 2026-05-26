@@ -9,7 +9,7 @@ CircularLog logBuffer;
 
 
 
-bool debugModeEnable = true;
+bool debugModeEnable = false;
 
 
 /**

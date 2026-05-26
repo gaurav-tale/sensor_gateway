@@ -6,6 +6,8 @@
  */
 
 #include "application.h"
+#include "MB_Processor.h"
+#include <stdio.h>
 
 
 /**
@@ -44,6 +46,14 @@ void setup()
 
 /*	write your one time executable code below*/
 
+	// Initialize Modbus server wrapper
+	MB_Init();
+
+	// Read initial sensor state (live read)
+	read_all_input_pins(input_pin_status_buffer, true);
+	uint8_t init_state = (input_pin_status_buffer[0] & 0x01) ? 1 : 0;
+	MB_SetSensorState(init_state);
+
 	uart_init_receive();
 
 }
@@ -59,17 +69,20 @@ void loop()
     /*This condition will get true when new packet will get receive*/
     if (uart_receive(received_data, &received_length))
     {
-        /*Transmit received data back (echo)*/
-    	HAL_GPIO_WritePin(MODE_DE_GPIO_Port, MODE_DE_Pin, GPIO_PIN_SET);
-    	uart_transmit(received_data, received_length);
-    	HAL_GPIO_WritePin(MODE_DE_GPIO_Port, MODE_DE_Pin, GPIO_PIN_RESET);
-        add_log_entry_safe(&logBuffer,__LINE__,__FILE__, "Data receive on UART");
+        add_log_entry_safe(&logBuffer,__LINE__,__FILE__, "Modbus RTU packet received");
+        // Process Modbus request through nanoMODBUS
+        MB_ProcessRxFrame(received_data, received_length);
     }
 
     /*This conditon get true when there is change in input pin state*/
     if (read_all_input_pins(input_pin_status_buffer, false))
     {
-
+        MB_SetSensorState(input_pin_status_buffer[0]);
+        uint8_t s1 = (input_pin_status_buffer[0] & 0x01) ? 1 : 0;
+        uint8_t s2 = (input_pin_status_buffer[0] & 0x02) ? 1 : 0;
+        char msg[64];
+        snprintf(msg, sizeof(msg), "Sensors changed: S1=%d, S2=%d", s1, s2);
+        add_log_entry_safe(&logBuffer,__LINE__,__FILE__, msg);
     };
 
     /* To set output pin state */

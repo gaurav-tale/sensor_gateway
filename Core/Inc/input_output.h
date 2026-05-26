@@ -14,18 +14,18 @@
 #include "string.h"
 
 
-#define No_OF_PINS 1   // Number of input pins
+#define No_OF_PINS 2   // Number of input pins
 #define DEBOUNCE_COUNT 2  ///< Number of stable readings required before confirming a pin state
 #define DEBOUNCE_TIME_MS 4
 #define NUM_BYTES ((No_OF_PINS + 7) / 8) // Number of bytes required to store pin states in a bit-packed format
 
 /*******INPUT PINS****/
 #define IN1_Pin SENSE_1_Pin
-//#define IN2_Pin Input_2_Pin
+#define IN2_Pin GPIO_PIN_6
 
 
-#define IN1_GPIO_Port GPIOB
-//#define IN2_GPIO_Port GPIOB
+#define IN1_GPIO_Port SENSE_1_GPIO_Port
+#define IN2_GPIO_Port GPIOC
 
 
 

@@ -8,12 +8,12 @@
 #include "input_output.h"
 
 
-uint16_t input_pins[No_OF_PINS] = { IN1_Pin};
+uint16_t input_pins[No_OF_PINS] = { IN1_Pin, IN2_Pin};
 
-GPIO_TypeDef *input_ports[No_OF_PINS] = {IN1_GPIO_Port};
+GPIO_TypeDef *input_ports[No_OF_PINS] = {IN1_GPIO_Port, IN2_GPIO_Port};
 
 
-static uint8_t debounce_counter[No_OF_PINS] = {0}; ///< Stores stable count for each pin
+static uint8_t debounce_counter[No_OF_PINS] = {0, 0}; ///< Stores stable count for each pin
 
 /**
  * @brief Retrieves state of pin in 1 byte buffer that is
