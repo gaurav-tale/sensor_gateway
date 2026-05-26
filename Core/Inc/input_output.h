@@ -25,7 +25,7 @@
 
 
 #define IN1_GPIO_Port SENSE_1_GPIO_Port
-#define IN2_GPIO_Port GPIOC
+#define IN2_GPIO_Port GPIOD
 
 
 
