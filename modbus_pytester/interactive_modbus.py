@@ -2,11 +2,16 @@ import minimalmodbus
 import serial
 import sys
 
-def get_int_input(prompt: str, min_val: int = None, max_val: int = None) -> int:
+def get_int_input(prompt: str, min_val: int = None, max_val: int = None, default: int = None) -> int:
     """Helper to get a valid integer input from the user."""
     while True:
         try:
-            val = int(input(prompt).strip())
+            raw = input(prompt).strip()
+            if not raw and default is not None:
+                return default
+            if raw.lower() in ('q', 'exit'):
+                return 0
+            val = int(raw)
             if min_val is not None and val < min_val:
                 print(f"Error: Value must be >= {min_val}")
                 continue
@@ -40,7 +45,7 @@ def main():
         print("Error: Port name cannot be empty.")
         sys.exit(1)
 
-    slave_id = get_int_input("Enter Modbus Slave ID (1-247): ", 1, 247)
+    slave_id = get_int_input("Enter initial Slave ID (1-247) [1]: ", 1, 247, default=1)
 
     # 2. Initialize minimalmodbus Instrument
     try:
@@ -50,13 +55,20 @@ def main():
         instrument.serial.parity = serial.PARITY_NONE
         instrument.serial.stopbits = 1
         instrument.serial.timeout = 1.0  # 1 second timeout
-        print(f"\nSuccessfully configured Modbus Master on {port} (Slave ID: {slave_id}, 115200 Baud)")
+        print(f"\nSuccessfully configured Modbus Master on {port} (115200 Baud), Slave ID {slave_id}")
     except Exception as e:
         print(f"\nFailed to configure serial port: {e}")
         sys.exit(1)
 
     # 3. Interactive Menu Loop
     while True:
+        target_slave_id = get_int_input(f"\nEnter Target Slave ID (1-247, or 0/q to exit) [{instrument.address}]: ", 0, 247, default=instrument.address)
+        if target_slave_id == 0:
+            print("\nExiting. Goodbye!")
+            instrument.serial.close()
+            break
+        instrument.address = target_slave_id
+
         print("\n" + "=" * 45)
         print("                  MENU                      ")
         print("=" * 45)
@@ -68,22 +80,15 @@ def main():
         print("6. Write Single Holding Register (FC 06)")
         print("7. Write Multiple Coils (FC 15)")
         print("8. Write Multiple Holding Registers (FC 16)")
-        print("9. Change Slave ID")
-        print("10. Exit")
+        print("9. Exit")
         print("-" * 45)
         
-        choice = get_int_input("Select an option (1-10): ", 1, 10)
+        choice = get_int_input("Select an option (1-9): ", 1, 9)
         
-        if choice == 10:
+        if choice == 9:
             print("\nExiting. Goodbye!")
             instrument.serial.close()
             break
-
-        if choice == 9:
-            new_slave_id = get_int_input("Enter new Modbus Slave ID (1-247): ", 1, 247)
-            instrument.address = new_slave_id
-            print(f"Slave ID updated to: {new_slave_id}")
-            continue
 
         try:
             if choice == 1:
