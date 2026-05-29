@@ -28,6 +28,19 @@
 #define IN2_GPIO_Port GPIOD
 
 
+/**
+ * @brief Sensor operation modes for photoelectric sensor
+ *
+ * Defines the detection logic based on sensor output:
+ * - dark_mode: Object detected when sensor output is HIGH
+ * - light_mode: Object detected when sensor output is LOW
+ */
+typedef enum
+{
+	SENSOR_DARK_MODE = 0,  /**< Dark mode: HIGH signal indicates object presence */
+	SENSOR_LIGHT_MODE      /**< Light mode: LOW signal indicates object presence */
+} sensor_mode_t;
+
 
 /**
  * @brief Reads the state of all input pins and checks if there is any change.

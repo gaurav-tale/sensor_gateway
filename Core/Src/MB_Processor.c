@@ -9,6 +9,8 @@
 #include "nanomodbus.h"
 #include "uart_driver.h"
 #include "main.h"
+#include "log.h"
+#include "params.h"
 #include <string.h>
 
 // Global Modbus server instance
@@ -50,6 +52,11 @@ static int32_t my_nmbs_write(const uint8_t* buf, uint16_t count, int32_t byte_ti
     HAL_GPIO_WritePin(MODE_DE_GPIO_Port, MODE_DE_Pin, GPIO_PIN_SET);
     bool success = uart_transmit((uint8_t *)buf, count);
     HAL_GPIO_WritePin(MODE_DE_GPIO_Port, MODE_DE_Pin, GPIO_PIN_RESET);
+    if(success)
+    {
+    	add_log_entry_safe(&logBuffer,__LINE__,__FILE__, "Modbus RTU packet transmitted");
+    }
+
     return success ? count : -1;
 }
 
@@ -90,7 +97,12 @@ static nmbs_error handle_read_holding_registers(uint16_t address, uint16_t quant
         return NMBS_EXCEPTION_ILLEGAL_DATA_ADDRESS;
     }
     for (uint16_t i = 0; i < quantity; i++) {
-        registers_out[i] = holding_regs[address + i];
+        uint16_t reg_addr = address + i;
+        if (reg_addr < 20) {
+            registers_out[i] = params_get_holding_reg(reg_addr);
+        } else {
+            registers_out[i] = holding_regs[reg_addr];
+        }
     }
     return NMBS_ERROR_NONE;
 }
@@ -126,7 +138,13 @@ static nmbs_error handle_write_single_register(uint16_t address, uint16_t value,
     if (address >= 100) {
         return NMBS_EXCEPTION_ILLEGAL_DATA_ADDRESS;
     }
-    holding_regs[address] = value;
+    if (address < 20) {
+        if (!params_set_holding_reg(address, value)) {
+            return NMBS_EXCEPTION_ILLEGAL_DATA_VALUE;
+        }
+    } else {
+        holding_regs[address] = value;
+    }
     return NMBS_ERROR_NONE;
 }
 
@@ -152,7 +170,14 @@ static nmbs_error handle_write_multiple_registers(uint16_t address, uint16_t qua
         return NMBS_EXCEPTION_ILLEGAL_DATA_ADDRESS;
     }
     for (uint16_t i = 0; i < quantity; i++) {
-        holding_regs[address + i] = registers[i];
+        uint16_t reg_addr = address + i;
+        if (reg_addr < 20) {
+            if (!params_set_holding_reg(reg_addr, registers[i])) {
+                return NMBS_EXCEPTION_ILLEGAL_DATA_VALUE;
+            }
+        } else {
+            holding_regs[reg_addr] = registers[i];
+        }
     }
     return NMBS_ERROR_NONE;
 }
@@ -182,8 +207,14 @@ void MB_Init(void)
     callbacks.write_multiple_coils = handle_write_multiple_coils;
     callbacks.write_multiple_registers = handle_write_multiple_registers;
 
-    // Create RTU server with Slave Address = 1
-    nmbs_server_create(&nmbs_server, 1, &platform_conf, &callbacks);
+    // Load Slave ID from params config
+    uint8_t slave_id = get_config_unique_id();
+    if (slave_id == 0 || slave_id > 247) {
+        slave_id = 1;
+    }
+
+    // Create RTU server with configured Slave Address
+    nmbs_server_create(&nmbs_server, slave_id, &platform_conf, &callbacks);
 
     // Disable read timeouts since we trigger poll on packet receipt
     nmbs_set_read_timeout(&nmbs_server, -1);
@@ -196,27 +227,33 @@ void MB_SetSensorState(uint8_t state_byte)
     uint8_t sensor1_state = (state_byte & 0x01) ? 1 : 0;
     uint8_t sensor2_state = (state_byte & 0x02) ? 1 : 0;
 
-    holding_regs[0] = sensor1_state;
-    holding_regs[1] = sensor2_state;
-    input_regs[0] = sensor1_state;
-    input_regs[1] = sensor2_state;
+    // Check sensor mode configuration: SENSOR_LIGHT_MODE (1) inverts the signal logic
+//    if (params_get_holding_reg(2) == SENSOR_LIGHT_MODE) {
+//        sensor1_state = !sensor1_state;
+//        sensor2_state = !sensor2_state;
+//    }
 
-    // Sensor 1 Coils & Discrete Inputs
+    holding_regs[20] = sensor1_state;
+    holding_regs[21] = sensor2_state;
+    input_regs[20] = sensor1_state;
+    input_regs[21] = sensor2_state;
+
+    // Sensor 1 Coils & Discrete Inputs at index 20
     if (sensor1_state) {
-        nmbs_bitfield_set(coils, 0);
-        nmbs_bitfield_set(discrete_inputs, 0);
+        nmbs_bitfield_set(coils, 20);
+        nmbs_bitfield_set(discrete_inputs, 20);
     } else {
-        nmbs_bitfield_unset(coils, 0);
-        nmbs_bitfield_unset(discrete_inputs, 0);
+        nmbs_bitfield_unset(coils, 20);
+        nmbs_bitfield_unset(discrete_inputs, 20);
     }
 
-    // Sensor 2 Coils & Discrete Inputs
+    // Sensor 2 Coils & Discrete Inputs at index 21
     if (sensor2_state) {
-        nmbs_bitfield_set(coils, 1);
-        nmbs_bitfield_set(discrete_inputs, 1);
+        nmbs_bitfield_set(coils, 21);
+        nmbs_bitfield_set(discrete_inputs, 21);
     } else {
-        nmbs_bitfield_unset(coils, 1);
-        nmbs_bitfield_unset(discrete_inputs, 1);
+        nmbs_bitfield_unset(coils, 21);
+        nmbs_bitfield_unset(discrete_inputs, 21);
     }
 }
 

@@ -7,6 +7,7 @@
 
 #include "application.h"
 #include "MB_Processor.h"
+#include "params.h"
 #include <stdio.h>
 
 
@@ -46,13 +47,15 @@ void setup()
 
 /*	write your one time executable code below*/
 
+	// Load parameters from flash
+	set_app_configuration();
+
 	// Initialize Modbus server wrapper
 	MB_Init();
 
 	// Read initial sensor state (live read)
 	read_all_input_pins(input_pin_status_buffer, true);
-	uint8_t init_state = (input_pin_status_buffer[0] & 0x01) ? 1 : 0;
-	MB_SetSensorState(init_state);
+	MB_SetSensorState(input_pin_status_buffer[0]);
 
 	uart_init_receive();
 
