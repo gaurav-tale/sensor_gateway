@@ -57,10 +57,12 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define MODE_DE_Pin GPIO_PIN_4
-#define MODE_DE_GPIO_Port GPIOC
+#define MODE_DE_Pin GPIO_PIN_1
+#define MODE_DE_GPIO_Port GPIOA
 #define SENSE_1_Pin GPIO_PIN_5
-#define SENSE_1_GPIO_Port GPIOC
+#define SENSE_1_GPIO_Port GPIOA
+#define BUTTON_Pin GPIO_PIN_13
+#define BUTTON_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
